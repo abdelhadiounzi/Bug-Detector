@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Detector AI — Détection de Bugs C</title>
+    <style>
+        :root {
+            --sky-50: #F0F9FF;
+            --sky-100: #E0F2FE;
+            --sky-200: #BAE6FD;
+            --sky-300: #7DD3FC;
+            --sky-400: #38BDF8;
+            --sky-500: #0EA5E9;
+            --sky-600: #0284C7;
+            --white: #FFFFFF;
+            --text-dark: #0F172A;
+            --text-muted: #475569;
+            --border: #BAE6FD;
+            --danger-bg: #FEF2F2;
+            --danger-border: #FCA5A5;
+            --danger-text: #B91C1C;
+            --safe-bg: #F0FDF4;
+            --safe-border: #86EFAC;
+            --safe-text: #15803D;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(180deg, var(--sky-50) 0%, var(--white) 55%, var(--sky-100) 100%);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--white);
+            border-bottom: 2px solid var(--sky-200);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            box-shadow: 0 2px 12px rgba(14, 165, 233, 0.08);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--sky-600);
+        }
+
+        .brand-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--sky-400), var(--sky-500));
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1.5px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            background: var(--sky-50);
+            color: var(--sky-600);
+        }
+
+        .nav-btn.active {
+            background: var(--sky-500);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1120px;
+            width: 100%;
+            margin: 32px auto;
+            padding: 0 20px;
+            flex: 1;
+        }
+
+        .page-section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hero / Accueil */
+        .hero-card {
+            background: var(--white);
+            border: 2px solid var(--sky-200);
+            border-radius: 22px;
+            padding: 48px 40px;
+            box-shadow: 0 12px 32px rgba(14, 165, 233, 0.1);
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: var(--sky-100);
+            color: var(--sky-600);
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            border: 1px solid var(--sky-200);
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--sky-500);
+        }
+
+        .hero-card h1 {
+            font-size: 2.4rem;
+            color: var(--text-dark);
+            margin-bottom: 14px;
+            line-height: 1.2;
+        }
+
+        .hero-card h1 span {
+            color: var(--sky-500);
+        }
+
+        .hero-card p {
+            max-width: 680px;
+            margin: 0 auto 28px;
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            line-height: 1.65;
+        }
+
+        .cta-group {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--sky-400), var(--sky-500));
+            color: var(--white);
+            border: none;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(14, 165, 233, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(14, 165, 233, 0.38);
+        }
+
+        .btn-secondary {
+            background: var(--white);
+            color: var(--sky-600);
+            border: 2px solid var(--sky-300);
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-secondary:hover {
+            background: var(--sky-50);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .feature-card {
+            background: var(--white);
+            border: 1.5px solid var(--sky-200);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 16px rgba(14, 165, 233, 0.06);
+        }
+
+        .feature-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--sky-100);
+            color: var(--sky-600);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            margin-bottom: 14px;
+        }
+
+        .feature-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.93rem;
+            line-height: 1.55;
+        }
+
+        /* Place de Test */
+        .test-card {
+            background: var(--white);
+            border: 2px solid var(--sky-200);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 10px 28px rgba(14, 165, 233, 0.09);
+        }
+
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .test-header h2 {
+            color: var(--sky-600);
+            font-size: 1.55rem;
+        }
+
+        .sample-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip-btn {
+            background: var(--sky-50);
+            color: var(--sky-600);
+            border: 1.5px solid var(--sky-200);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chip-btn:hover {
+            background: var(--sky-100);
+            border-color: var(--sky-400);
+        }
+
+        .input-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid var(--sky-100);
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            padding: 8px 18px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--sky-100);
+            color: var(--sky-600);
+        }
+
+        .code-editor {
+            width: 100%;
+            min-height: 260px;
+            padding: 18px;
+            border-radius: 14px;
+            border: 2px solid var(--sky-200);
+            background: var(--sky-50);
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.92rem;
+            color: var(--text-dark);
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .code-editor:focus {
+            border-color: var(--sky-500);
+            background: var(--white);
+        }
+
+        .dropzone {
+            border: 2.5px dashed var(--sky-400);
+            border-radius: 14px;
+            background: var(--sky-50);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .dropzone:hover {
+            background: var(--sky-100);
+        }
+
+        .analyze-bar {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .loader {
+            display: none;
+            color: var(--sky-600);
+            font-weight: 600;
+        }
+
+        .loader.show {
+            display: inline-block;
+        }
+
+        /* Results Box */
+        .results-box {
+            display: none;
+            margin-top: 28px;
+            border-radius: 16px;
+            padding: 26px;
+            border: 2px solid var(--sky-200);
+            background: var(--sky-50);
+        }
+
+        .results-box.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .verdict-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 18px 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            background: var(--white);
+            border: 2px solid var(--sky-200);
+        }
+
+        .verdict-banner.buggy {
+            background: var(--danger-bg);
+            border-color: var(--danger-border);
+            color: var(--danger-text);
+        }
+
+        .verdict-banner.secure {
+            background: var(--safe-bg);
+            border-color: var(--safe-border);
+            color: var(--safe-text);
+        }
+
+        .verdict-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .metric-tile {
+            background: var(--white);
+            border: 1.5px solid var(--sky-200);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .metric-val {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--sky-600);
+        }
+
+        .metric-lbl {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .warnings-card {
+            background: var(--white);
+            border: 1.5px solid var(--sky-200);
+            border-radius: 12px;
+            padding: 16px 20px;
+        }
+
+        .warnings-card h4 {
+            color: var(--sky-600);
+            margin-bottom: 8px;
+        }
+
+        .warnings-card ul {
+            padding-left: 20px;
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        footer {
+            text-align: center;
+            padding: 18px;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            background: var(--white);
+            border-top: 1.5px solid var(--sky-200);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="brand">
+            <div class="brand-badge">🛡️</div>
+            <span>Bug Detector AI</span>
+        </div>
+        <div class="nav-links">
+            <button class="nav-btn active" id="nav-home" onclick="switchPage('home')">Accueil</button>
+            <button class="nav-btn" id="nav-test" onclick="switchPage('test')">Place de Test</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- PAGE 1 : ACCUEIL -->
+        <section id="page-home" class="page-section active">
+            <div class="hero-card">
+                <div class="status-pill">
+                    <span class="status-dot"></span>
+                    <span id="modelStatusText">Chargement du statut du modèle...</span>
+                </div>
+                <h1>Détection Intelligente de <span>Bugs en Code C</span></h1>
+                <p>
+                    Analysez automatiquement vos fonctions en langage C grâce au modèle Transformer
+                    <strong>CodeBERT</strong> entraîné sur les projets QEMU &amp; FFmpeg, combiné à une analyse
+                    statique de complexité et de sécurité mémoire.
+                </p>
+                <div class="cta-group">
+                    <button class="btn-primary" onclick="switchPage('test')">Lancer un test de code →</button>
+                    <a class="btn-secondary" href="/docs" target="_blank">Documentation API (/docs)</a>
+                </div>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🧠</div>
+                    <h3>Modèle CodeBERT</h3>
+                    <p>Compréhension sémantique du code C via <code>microsoft/codebert-base</code> chargé depuis <code>bug_detector_models</code>.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔍</div>
+                    <h3>Analyse Statique</h3>
+                    <p>Extraction de 46 indicateurs : pointeurs, allocations <code>malloc/free</code>, vérifications <code>NULL</code> et fonctions risquées.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>API FastAPI Rapide</h3>
+                    <p>Endpoints REST prêts pour la production et l'intégration CI/CD (<code>/predict</code>, <code>/predict_batch</code>, <code>/healthz</code>).</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 2 : PLACE DE TEST -->
+        <section id="page-test" class="page-section">
+            <div class="test-card">
+                <div class="test-header">
+                    <h2>Place de Test — Analyser votre code C</h2>
+                    <div class="sample-actions">
+                        <button class="chip-btn" onclick="loadSample('buggy')">Exemple Code Vulnérable</button>
+                        <button class="chip-btn" onclick="loadSample('secure')">Exemple Code Sécurisé</button>
+                        <button class="chip-btn" onclick="clearEditor()">Effacer</button>
+                    </div>
+                </div>
+
+                <div class="input-tabs">
+                    <button class="tab-btn active" id="tab-paste" onclick="switchInputMode('paste')">Coller du code</button>
+                    <button class="tab-btn" id="tab-upload" onclick="switchInputMode('upload')">Importer un fichier (.c / .h)</button>
+                </div>
+
+                <div id="mode-paste">
+                    <textarea id="codeInput" class="code-editor" placeholder="Collez votre fonction en C ici..."></textarea>
+                </div>
+
+                <div id="mode-upload" style="display:none;">
+                    <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+                        <p style="font-size:1.05rem; font-weight:600; color:var(--sky-600);">Cliquez pour choisir un fichier (.c, .h, .txt)</p>
+                        <p id="uploadedFileName" style="margin-top:8px; color:var(--text-muted);">Aucun fichier sélectionné</p>
+                    </div>
+                    <input type="file" id="fileInput" accept=".c,.h,.txt" style="display:none" onchange="handleFile(event)">
+                </div>
+
+                <div class="analyze-bar">
+                    <span class="loader" id="loadingText">Analyse en cours...</span>
+                    <button class="btn-primary" onclick="runAnalysis()">Analyser le code</button>
+                </div>
+
+                <div id="resultsBox" class="results-box">
+                    <div id="verdictBanner" class="verdict-banner">
+                        <div>
+                            <div class="verdict-title" id="verdictTitle">-</div>
+                            <div id="verdictSubtitle" style="font-size:0.9rem; margin-top:4px;">-</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:1.4rem; font-weight:700;" id="verdictConfidence">-</div>
+                            <div style="font-size:0.82rem;" id="verdictBackend">-</div>
+                        </div>
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="metric-tile">
+                            <div class="metric-val" id="statLines">0</div>
+                            <div class="metric-lbl">Lignes de code</div>
+                        </div>
+                        <div class="metric-tile">
+                            <div class="metric-val" id="statComplexity">0</div>
+                            <div class="metric-lbl">Complexité</div>
+                        </div>
+                        <div class="metric-tile">
+                            <div class="metric-val" id="statRisk">-</div>
+                            <div class="metric-lbl">Niveau de risque</div>
+                        </div>
+                        <div class="metric-tile">
+                            <div class="metric-val" id="statPointers">0</div>
+                            <div class="metric-lbl">Pointeurs</div>
+                        </div>
+                        <div class="metric-tile">
+                            <div class="metric-val" id="statNullChecks">0</div>
+                            <div class="metric-lbl">Checks NULL</div>
+                        </div>
+                    </div>
+
+                    <div class="warnings-card">
+                        <h4>Alertes &amp; Observations</h4>
+                        <ul id="warningsList"></ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        Bug Detector AI — Architecture FastAPI &amp; CodeBERT | Thème Bleu Ciel &amp; Blanc
+    </footer>
+
+    <script>
+        let inputMode = 'paste';
+        let uploadedCode = '';
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/healthz');
+                const data = await res.json();
+                const el = document.getElementById('modelStatusText');
+                if (data.status === 'healthy') {
+                    el.textContent = `Modèle actif : ${data.backend.toUpperCase()} (Prêt)`;
+                } else {
+                    el.textContent = 'Statut : Aucun modèle chargé';
+                }
+            } catch {
+                document.getElementById('modelStatusText').textContent = 'Serveur FastAPI actif';
+            }
+        }
+        fetchStatus();
+
+        function switchPage(page) {
+            document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`page-${page}`).classList.add('active');
+            document.getElementById(`nav-${page}`).classList.add('active');
+        }
+
+        function switchInputMode(mode) {
+            inputMode = mode;
+            document.getElementById('mode-paste').style.display = mode === 'paste' ? 'block' : 'none';
+            document.getElementById('mode-upload').style.display = mode === 'upload' ? 'block' : 'none';
+            document.getElementById('tab-paste').classList.toggle('active', mode === 'paste');
+            document.getElementById('tab-upload').classList.toggle('active', mode === 'upload');
+        }
+
+        function handleFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('uploadedFileName').textContent = `Fichier chargé : ${file.name}`;
+            const reader = new FileReader();
+            reader.onload = e => { uploadedCode = e.target.result; };
+            reader.readAsText(file);
+        }
+
+        function loadSample(type) {
+            switchInputMode('paste');
+            const editor = document.getElementById('codeInput');
+            if (type === 'buggy') {
+                editor.value = `void copy_user_data(char *input) {\n    char *buf = (char *)malloc(64);\n    strcpy(buf, input);\n    printf("%s\\n", buf);\n}`;
+            } else {
+                editor.value = `int safe_add(int a, int b, int *out) {\n    if (out == NULL) {\n        return -1;\n    }\n    *out = a + b;\n    return 0;\n}`;
+            }
+        }
+
+        function clearEditor() {
+            document.getElementById('codeInput').value = '';
+            uploadedCode = '';
+            document.getElementById('resultsBox').classList.remove('show');
+        }
+
+        async function runAnalysis() {
+            const code = inputMode === 'paste'
+                ? document.getElementById('codeInput').value.trim()
+                : uploadedCode.trim();
+
+            if (!code) {
+                alert('Veuillez saisir ou importer du code C à analyser.');
+                return;
+            }
+
+            const loader = document.getElementById('loadingText');
+            loader.classList.add('show');
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || `Erreur HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                renderResult(data);
+            } catch (err) {
+                alert('Erreur lors de l\'analyse : ' + err.message);
+            } finally {
+                loader.classList.remove('show');
+            }
+        }
+
+        function renderResult(data) {
+            const box = document.getElementById('resultsBox');
+            const banner = document.getElementById('verdictBanner');
+            const isBuggy = data.prediction.is_buggy;
+
+            banner.classList.remove('buggy', 'secure');
+            banner.classList.add(isBuggy ? 'buggy' : 'secure');
+
+            document.getElementById('verdictTitle').textContent = isBuggy
+                ? '⚠️ Bug Potentiel Détecté'
+                : '✅ Code Sécurisé';
+            document.getElementById('verdictSubtitle').textContent =
+                `Probabilité de bug : ${data.prediction.bug_probability}%`;
+            document.getElementById('verdictConfidence').textContent = `${data.prediction.confidence}%`;
+            document.getElementById('verdictBackend').textContent = `Moteur : ${data.prediction.backend.toUpperCase()}`;
+
+            document.getElementById('statLines').textContent = data.statistics.lines_of_code;
+            document.getElementById('statComplexity').textContent = data.statistics.complexity_score;
+            document.getElementById('statRisk').textContent = data.statistics.risk_level;
+            document.getElementById('statPointers').textContent = data.code_analysis.memory_operations.pointer_usage;
+            document.getElementById('statNullChecks').textContent = data.code_analysis.safety_checks.null_checks;
+
+            const warningsList = document.getElementById('warningsList');
+            warningsList.innerHTML = '';
+            if (data.warnings && data.warnings.length > 0) {
+                data.warnings.forEach(w => {
+                    const li = document.createElement('li');
+                    li.textContent = w;
+                    warningsList.appendChild(li);
+                });
+            } else {
+                const li = document.createElement('li');
+                li.textContent = 'Aucune alerte statique critique détectée.';
+                warningsList.appendChild(li);
+            }
+
+            box.classList.add('show');
+        }
+    </script>
+</body>
+</html>
