@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.pkl
+*.pt
+*.safetensors
+*.bin
+.env
+.venv/
+venv/
+outputs/
+.pytest_cache/
